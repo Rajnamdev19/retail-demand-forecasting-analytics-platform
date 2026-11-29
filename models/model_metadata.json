@@ -1,0 +1,13 @@
+{
+  "best_model": "XGBoost",
+  "val_smape": 10.9504,
+  "test_smape": 12.3258,
+  "test_rmse": 7.6282,
+  "test_mae": 5.859,
+  "test_r2": 0.9283,
+  "test_bias_pct": -2.092,
+  "train_end_date": "2017-06-30",
+  "val_end_date": "2017-09-30",
+  "trained_at_utc": "2026-08-21T08:50:38.704748+00:00",
+  "n_training_rows": 821000
+}

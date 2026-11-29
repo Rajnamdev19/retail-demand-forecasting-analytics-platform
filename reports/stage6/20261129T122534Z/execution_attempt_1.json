@@ -1,0 +1,11 @@
+{
+  "status": "timed_out",
+  "failure": "Notebook search cell exceeded configured 3600 second cell timeout",
+  "completed_model_searches": [
+    "LightGBM",
+    "XGBoost"
+  ],
+  "histgradientboosting_search": "incomplete; partial fold-fit count was not durably recorded",
+  "test_evaluation_started": false,
+  "resume_action": "rerun full eight-candidate HistGradientBoosting search; reuse completed LightGBM and XGBoost result checkpoints"
+}

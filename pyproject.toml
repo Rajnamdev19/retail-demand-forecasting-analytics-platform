@@ -1,0 +1,75 @@
+[project]
+name = "retail-demand-forecasting-analytics-platform"
+version = "1.0.0"
+description = "Retail demand forecasting and analytics across 500 store-item series"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+maintainers = [{ name = "Raj Namdev" }]
+
+# XGBoost and LightGBM are runtime dependencies because persisted model
+# pipelines may contain either regressor and need its library to unpickle.
+#
+# On Linux the default wheel bundles the GPU build and costs ~450MB compressed
+# in the image for hardware this service will never have. xgboost-cpu ships the
+# same `xgboost` module at the same version without it. Windows wheels are
+# already CPU-only, so the marker keeps local development on the plain package.
+dependencies = [
+    "fastapi==0.115.6",
+    "uvicorn==0.34.0",
+    "pydantic==2.10.4",
+    "python-multipart==0.0.20",
+    "joblib==1.4.2",
+    "numpy==1.26.4",
+    "pandas==2.2.3",
+    "scikit-learn==1.5.2",
+    "lightgbm==4.5.0",
+    "xgboost-cpu==2.1.3; sys_platform == 'linux'",
+    "xgboost==2.1.3; sys_platform != 'linux'",
+]
+
+[dependency-groups]
+dev = [
+    "shap==0.46.0",
+    "matplotlib==3.9.3",
+    "seaborn==0.13.2",
+    "plotly==5.24.1",
+    "streamlit==1.41.1",
+    "mlflow==2.19.0",
+    "requests==2.32.3",
+    "ipykernel==7.3.0",
+    "nbconvert==7.17.1",
+    "pytest==8.3.4",
+    "pytest-cov>=6",
+    "httpx==0.28.1",
+    "ruff==0.16.4",
+]
+
+[tool.ruff]
+# Notebooks are deliberately excluded: `import a; import b` on one line and
+# imports part-way down a file are normal notebook style, and enforcing library
+# rules on exploratory cells produces noise rather than quality.
+line-length = 110
+target-version = "py311"
+extend-exclude = [".venv", "venv", "mlruns", "dashboard", "data", "*.ipynb"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+# B008 is the FastAPI dependency-injection idiom (Depends(), File()), not a bug.
+ignore = ["B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E501"]
+
+[tool.ruff.format]
+docstring-code-format = true
+
+[tool.pytest.ini_options]
+# The project is not installed as a package, so make the root importable.
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.uv]
+# These are applications, not libraries: install the dependencies, not the project.
+package = false

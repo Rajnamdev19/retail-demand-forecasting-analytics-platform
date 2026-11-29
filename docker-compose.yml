@@ -1,0 +1,44 @@
+version: '3.8'
+
+services:
+  api:
+    build:
+      context: .
+      target: runtime
+    container_name: demand_api
+    ports:
+      - "8000:8000"
+    volumes:
+      # Mount models and data directories
+      - ./models:/app/models
+      - ./data:/app/data
+      - ./logs:/app/logs
+    command: uvicorn app.api:app --host 0.0.0.0 --port 8000
+    environment:
+      - MODEL_ARTIFACT_DIR=${MODEL_ARTIFACT_DIR:-/app/models/stage6/20261129T122534Z}
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/ready"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  streamlit:
+    build:
+      context: .
+      target: dashboard
+    container_name: demand_streamlit
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./models:/app/models
+      - ./data:/app/data
+      - ./figures:/app/figures
+    environment:
+      # Streamlit reads this env var to reach the API inside the docker network
+      - API_URL=http://api:8000
+      - MODEL_ARTIFACT_DIR=${MODEL_ARTIFACT_DIR:-/app/models/stage6/20261129T122534Z}
+    command: streamlit run app/streamlit_app.py --server.port 8501 --server.address 0.0.0.0
+    depends_on:
+      api:
+        condition: service_healthy

@@ -1,0 +1,139 @@
+{
+  "model": "LightGBM",
+  "candidate_count": 8,
+  "cv_smape": 12.295955421545324,
+  "validation": {
+    "model": "LightGBM",
+    "cv_smape": 12.295955421545324,
+    "val_smape": 10.865646656095999,
+    "val_mae": 6.452922844380887,
+    "val_rmse": 8.386755439129315,
+    "val_r2": 0.9401113069697499,
+    "val_bias_pct": -1.5212915347899774,
+    "fit_minutes": 14.9
+  },
+  "best_params": {
+    "regressor__subsample": 0.8,
+    "regressor__reg_lambda": 1.0,
+    "regressor__num_leaves": 128,
+    "regressor__n_estimators": 500,
+    "regressor__min_child_samples": 100,
+    "regressor__max_depth": 12,
+    "regressor__learning_rate": 0.03,
+    "regressor__colsample_bytree": 0.8
+  },
+  "candidate_results": [
+    {
+      "params": {
+        "regressor__subsample": 0.8,
+        "regressor__reg_lambda": 0.1,
+        "regressor__num_leaves": 128,
+        "regressor__n_estimators": 800,
+        "regressor__min_child_samples": 20,
+        "regressor__max_depth": 12,
+        "regressor__learning_rate": 0.05,
+        "regressor__colsample_bytree": 0.8
+      },
+      "cv_smape": 12.302154026794524,
+      "rank": 4
+    },
+    {
+      "params": {
+        "regressor__subsample": 0.8,
+        "regressor__reg_lambda": 1.0,
+        "regressor__num_leaves": 128,
+        "regressor__n_estimators": 800,
+        "regressor__min_child_samples": 100,
+        "regressor__max_depth": 8,
+        "regressor__learning_rate": 0.1,
+        "regressor__colsample_bytree": 0.8
+      },
+      "cv_smape": 12.334377367644992,
+      "rank": 6
+    },
+    {
+      "params": {
+        "regressor__subsample": 0.8,
+        "regressor__reg_lambda": 0.1,
+        "regressor__num_leaves": 128,
+        "regressor__n_estimators": 800,
+        "regressor__min_child_samples": 100,
+        "regressor__max_depth": -1,
+        "regressor__learning_rate": 0.1,
+        "regressor__colsample_bytree": 0.8
+      },
+      "cv_smape": 12.350013541003463,
+      "rank": 8
+    },
+    {
+      "params": {
+        "regressor__subsample": 1.0,
+        "regressor__reg_lambda": 0.1,
+        "regressor__num_leaves": 128,
+        "regressor__n_estimators": 300,
+        "regressor__min_child_samples": 100,
+        "regressor__max_depth": -1,
+        "regressor__learning_rate": 0.1,
+        "regressor__colsample_bytree": 0.8
+      },
+      "cv_smape": 12.321003815149796,
+      "rank": 5
+    },
+    {
+      "params": {
+        "regressor__subsample": 0.8,
+        "regressor__reg_lambda": 0.0,
+        "regressor__num_leaves": 31,
+        "regressor__n_estimators": 500,
+        "regressor__min_child_samples": 20,
+        "regressor__max_depth": 8,
+        "regressor__learning_rate": 0.03,
+        "regressor__colsample_bytree": 1.0
+      },
+      "cv_smape": 12.301002835301233,
+      "rank": 3
+    },
+    {
+      "params": {
+        "regressor__subsample": 1.0,
+        "regressor__reg_lambda": 0.1,
+        "regressor__num_leaves": 64,
+        "regressor__n_estimators": 300,
+        "regressor__min_child_samples": 50,
+        "regressor__max_depth": 8,
+        "regressor__learning_rate": 0.05,
+        "regressor__colsample_bytree": 1.0
+      },
+      "cv_smape": 12.300622458148998,
+      "rank": 2
+    },
+    {
+      "params": {
+        "regressor__subsample": 0.8,
+        "regressor__reg_lambda": 1.0,
+        "regressor__num_leaves": 128,
+        "regressor__n_estimators": 500,
+        "regressor__min_child_samples": 100,
+        "regressor__max_depth": 12,
+        "regressor__learning_rate": 0.03,
+        "regressor__colsample_bytree": 0.8
+      },
+      "cv_smape": 12.295955421545324,
+      "rank": 1
+    },
+    {
+      "params": {
+        "regressor__subsample": 0.8,
+        "regressor__reg_lambda": 0.1,
+        "regressor__num_leaves": 128,
+        "regressor__n_estimators": 800,
+        "regressor__min_child_samples": 50,
+        "regressor__max_depth": 8,
+        "regressor__learning_rate": 0.1,
+        "regressor__colsample_bytree": 0.8
+      },
+      "cv_smape": 12.341196115478189,
+      "rank": 7
+    }
+  ]
+}

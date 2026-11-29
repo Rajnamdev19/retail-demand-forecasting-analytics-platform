@@ -1,0 +1,6 @@
+{
+  "status": "completed",
+  "run_id": "20261129T122534Z",
+  "resume_from": "HistGradientBoosting only; LightGBM and XGBoost reused from durable checkpoints",
+  "test_evaluation_started_after_validation_champion_selection": true
+}
