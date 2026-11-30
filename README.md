@@ -260,8 +260,11 @@ tests/                       Pytest suite
 
 CI fetches Git LFS objects, runs Ruff and the test suite including a real
 Stage 6 model-serving smoke test, and performs an advisory dependency audit.
-Container publishing is manual and gated by an image build and forecast smoke
-test; no separate model release is required.
+The Docker Compose validation workflow also checks the LFS artifact hashes,
+builds and starts both services, and exercises API readiness, single and batch
+forecasts, dashboard HTTP, and dashboard-to-API connectivity. It does not
+publish images. Container publishing remains manual and gated by its own image
+build and forecast smoke test; no separate model release is required.
 
 ## License
 

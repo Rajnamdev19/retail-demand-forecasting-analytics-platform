@@ -1,0 +1,194 @@
+name: Docker Compose validation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compose-integration:
+    name: Build and test Compose services
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository and Git LFS assets
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Verify model and dataset files
+        run: |
+          python - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+
+          expected = {
+              "data/raw/store-item-demand-train.csv":
+                  "038f25690a65149c94f86ddd3deceda20c037a5cfd754cafdfc539a72992f2ed",
+              "models/stage6/20261129T122534Z/final_pipeline.joblib":
+                  "7a511499ba797c48f678eb8aae0b3976f825a9b14b1fd25b3d4ee3f5e33d066b",
+              "models/stage6/20261129T122534Z/feature_names.joblib":
+                  "c9c90d5f02cbef396ac2bb2e7d18bf1d32032deeacc4b1db1e99d29a25b4b57e",
+          }
+          for name, digest in expected.items():
+              path = Path(name)
+              if not path.is_file():
+                  raise SystemExit(f"Required file is missing: {name}")
+              content = path.read_bytes()
+              if content.startswith(b"version https://git-lfs.github.com/spec/v1"):
+                  raise SystemExit(f"Git LFS pointer was not materialized: {name}")
+              actual = hashlib.sha256(content).hexdigest()
+              if actual != digest:
+                  raise SystemExit(f"SHA-256 mismatch for {name}: {actual}")
+              print(f"Verified {name}: {actual}")
+
+          metadata = json.loads(
+              Path("models/stage6/20261129T122534Z/model_metadata.json").read_text(
+                  encoding="utf-8"
+              )
+          )
+          artifacts = metadata["provenance"]["model_artifacts"]
+          dataset = metadata["provenance"]["dataset"]
+          assert metadata["best_model"] == "LightGBM"
+          assert dataset["sha256"] == expected["data/raw/store-item-demand-train.csv"]
+          assert artifacts["pipeline"]["sha256"] == expected[
+              "models/stage6/20261129T122534Z/final_pipeline.joblib"
+          ]
+          assert artifacts["feature_names"]["sha256"] == expected[
+              "models/stage6/20261129T122534Z/feature_names.joblib"
+          ]
+          print("Stage 6 LightGBM metadata matches the verified artifact hashes.")
+          PY
+
+      - name: Verify Docker and Compose
+        run: |
+          docker version
+          docker compose version
+          docker compose config --quiet
+
+      - name: Build API and dashboard images
+        run: docker compose --progress plain build api streamlit
+
+      - name: Start API and dashboard
+        run: docker compose up -d
+
+      - name: Wait for service health and verify dashboard HTTP
+        run: |
+          set -Eeuo pipefail
+
+          wait_for_http() {
+            local url="$1"
+            for attempt in $(seq 1 90); do
+              if curl --silent --show-error --fail "$url" >/dev/null; then
+                echo "$url is responding"
+                return 0
+              fi
+              sleep 2
+            done
+            echo "::error::Timed out waiting for $url"
+            return 1
+          }
+
+          wait_for_http http://localhost:8000/health
+          wait_for_http http://localhost:8000/ready
+          wait_for_http http://localhost:8501/_stcore/health
+          wait_for_http http://localhost:8501/
+
+          curl --silent --show-error --fail http://localhost:8000/health \
+            --output "$RUNNER_TEMP/api-health.json"
+          python - "$RUNNER_TEMP/api-health.json" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          health = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          assert health.get("status") == "healthy", health
+          PY
+
+          curl --silent --show-error --fail http://localhost:8000/ready \
+            --output "$RUNNER_TEMP/api-ready.json"
+          python - "$RUNNER_TEMP/api-ready.json" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          ready = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          assert ready.get("status") == "ready", ready
+          PY
+
+          api_health="$(docker inspect --format '{{.State.Health.Status}}' demand_api)"
+          dashboard_state="$(docker inspect --format '{{.State.Status}}' demand_streamlit)"
+          test "$api_health" = "healthy"
+          test "$dashboard_state" = "running"
+          docker compose ps
+
+      - name: Test single and batch forecasts
+        run: |
+          set -Eeuo pipefail
+
+          curl --silent --show-error --fail-with-body \
+            -H 'Content-Type: application/json' \
+            -d '{"date":"2018-01-15","store":1,"item":1}' \
+            http://localhost:8000/predict \
+            --output "$RUNNER_TEMP/single-forecast.json"
+
+          python - "$RUNNER_TEMP/single-forecast.json" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          result = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          assert isinstance(result.get("predicted_sales"), (int, float))
+          assert result["predicted_sales"] >= 0
+          assert isinstance(result.get("demand_level"), str)
+          print(f"Single forecast passed: {result['predicted_sales']} units")
+          PY
+
+          printf 'date,store,item\n2018-01-15,1,1\n2018-01-16,1,1\n' \
+            > "$RUNNER_TEMP/batch-forecast.csv"
+          curl --silent --show-error --fail-with-body \
+            -F "file=@$RUNNER_TEMP/batch-forecast.csv;type=text/csv" \
+            http://localhost:8000/predict/batch \
+            --output "$RUNNER_TEMP/batch-forecast.json"
+
+          python - "$RUNNER_TEMP/batch-forecast.json" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          result = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          predictions = result.get("predictions")
+          assert result.get("total_processed") == 2, result
+          assert isinstance(predictions, list) and len(predictions) == 2, result
+          assert all(
+              isinstance(item.get("predicted_sales"), (int, float))
+              and item["predicted_sales"] >= 0
+              for item in predictions
+          ), result
+          print("Batch forecast passed: 2 rows")
+          PY
+
+      - name: Verify dashboard-to-API connectivity
+        run: |
+          docker compose exec -T streamlit python -c \
+            "import json, urllib.request; data=json.load(urllib.request.urlopen('http://api:8000/ready', timeout=10)); assert data.get('status') == 'ready', data; print('Dashboard container reached the ready API.')"
+
+      - name: Collect container state and logs on failure
+        if: failure()
+        run: |
+          docker compose ps --all || true
+          docker compose logs --no-color --timestamps || true
+
+      - name: Stop Compose services
+        if: always()
+        run: docker compose down --volumes --remove-orphans
