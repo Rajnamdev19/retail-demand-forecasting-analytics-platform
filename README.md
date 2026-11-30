@@ -1,4 +1,6 @@
-# Retail Demand Forecasting and Analytics Platform
+# Retail Demand Intelligence
+
+## Retail Demand Forecasting and Analytics Platform
 
 - **Project:** Retail Demand Forecasting and Analytics Platform
 - **Project Owner:** Raj Namdev
@@ -28,8 +30,10 @@ A daily retail-demand forecasting project for 500 store-item series. It compares
 three global gradient-boosting models, selects a champion using a chronological
 validation window, and serves forecasts through FastAPI and Streamlit.
 
-The Streamlit application supports individual forecasts, CSV batch forecasts,
-historical context, and per-prediction explanations.
+The Streamlit application supports individual and CSV batch forecasts,
+historical context, and model intelligence based on native LightGBM gain
+importance and saved Stage 6 evaluation reports. It does not calculate or
+display SHAP explanations.
 
 ## Project and data
 
@@ -38,37 +42,42 @@ Challenge](https://www.kaggle.com/c/demand-forecasting-kernels-only): 913,000
 daily observations from 2013-01-01 through 2017-12-31, covering 10 stores,
 50 items, and 500 complete store-item series. Each date contains 500 rows.
 
-The Stage 6 run used the local
+The Stage 6 run used the included
 `data/raw/store-item-demand-train.csv`, acquired from the Kaggle competition
 data page, with SHA-256
 `038f25690a65149c94f86ddd3deceda20c037a5cfd754cafdfc539a72992f2ed`. The
-notebook requires that local file and verifies its hash before analysis; it
-does not download the configured GitHub fallback URL.
+notebook requires that file and verifies its hash before analysis; it does not
+download the configured GitHub fallback URL. The project owner has confirmed
+that the necessary permissions have been obtained to distribute the dataset,
+trained models, source code, and associated project materials. The dataset
+remains subject to applicable Kaggle competition rules and terms; the
+repository's MIT license covers the project code, not third-party data.
 
-Obtain the data through Kaggle and follow the [competition
-rules](https://www.kaggle.com/c/demand-forecasting-kernels-only/rules) and
-[Kaggle Terms of Use](https://www.kaggle.com/terms). The repository's MIT
-license covers its original code and documentation, not the competition data.
-This project does not claim data redistribution rights.
-
-The original working tree also contains historical Power BI CSV/workbook
-snapshots and other data-derived outputs. Their redistribution rights have not
-been established. The sanitized portfolio copy excludes datasets, these
-row-level/dashboard outputs, generated evaluation figures, and model binaries.
-Do not distribute the original working tree as a ZIP or repository snapshot.
+The included `dashboard/` folder contains the historical Power BI project,
+workbook, and static CSV snapshots. These are legacy XGBoost-era, point-in-time
+assets rather than a live connection to the Stage 6 LightGBM service. Some
+Power Query definitions retain source-machine paths; see
+[`dashboard/README.md`](dashboard/README.md) before refreshing them elsewhere.
 
 ## Stage 6 results
 
-The completed Stage 6 run metadata and aggregate results in this worktree are under
+The completed Stage 6 run metadata and evaluation results are under
 [`reports/stage6/20261129T122534Z/`](reports/stage6/20261129T122534Z/) and its
 model metadata is under
 [`models/stage6/20261129T122534Z/`](models/stage6/20261129T122534Z/).
-The sanitized portfolio copy retains metadata and aggregate JSON results only;
-it excludes fitted model binaries, row-level evaluation outputs, and generated
-figures. To serve predictions, provision the verified model artifacts
-separately after confirming their distribution rights. Historical MLflow run
-identities and provenance are preserved as recorded; the logged model binary
-is not included in the sanitized copy.
+The repository includes the trained pipeline, feature names, metadata,
+row-level evaluation report, model-comparison results, figures, and recorded
+Stage 6 MLflow runs. Model files are stored using Git LFS. Install Git LFS and
+fetch its objects (`git lfs pull`) if the checkout contains pointer files.
+Before deserialization, the API and dashboard verify the pipeline and
+feature-name SHA-256 values recorded in Stage 6 metadata and reject metadata
+identifying another model family.
+
+| Artifact | SHA-256 |
+|---|---|
+| Training dataset | `038f25690a65149c94f86ddd3deceda20c037a5cfd754cafdfc539a72992f2ed` |
+| `final_pipeline.joblib` | `7a511499ba797c48f678eb8aae0b3976f825a9b14b1fd25b3d4ee3f5e33d066b` |
+| `feature_names.joblib` | `c9c90d5f02cbef396ac2bb2e7d18bf1d32032deeacc4b1db1e99d29a25b4b57e` |
 The table reports mean CV SMAPE and validation SMAPE for the selected search
 configuration from each model family. Lower SMAPE is better.
 
@@ -101,9 +110,9 @@ availability rules, metrics, and test-set caveat are documented in
 
 The served pipeline is persisted with the custom `FeatureEngineer` in
 [`pipeline_lib.py`](pipeline_lib.py). FastAPI and Streamlit load the same
-run-specific artifact directory. The Streamlit app calculates per-record SHAP
-waterfall explanations; the Stage 6 global importance graphic is native model
-feature importance, not a SHAP summary.
+run-specific artifact directory. Model Intelligence uses native LightGBM gain
+importance from the loaded champion and the saved Stage 6 validation comparison;
+it does not calculate SHAP values.
 
 ```text
 Local Kaggle CSV → hash/structure checks → notebook EDA and feature pipeline
@@ -111,56 +120,58 @@ Local Kaggle CSV → hash/structure checks → notebook EDA and feature pipeline
                   → versioned pipeline artifacts → FastAPI and Streamlit
 ```
 
-The validation comparison and test metrics above are aggregate results. The
-run-specific plots and row-level reports are retained only in the original
-working tree and are excluded from the sanitized portfolio copy.
+The validation comparison and test metrics above are aggregate results.
+Detailed evaluation outputs and run-specific plots are retained under the
+Stage 6 report and figure directories.
 
 ## Setup and local use
 
 Requirements: Python 3.11 or later and [uv](https://docs.astral.sh/uv/).
+The Stage 6 artifact was fitted with Python 3.12.16; use Python 3.12 when
+serving this serialized pipeline to stay aligned with its recorded runtime.
+Install Git LFS before cloning, then run `git lfs pull` after clone to ensure
+large data and model files are materialized rather than left as pointer files.
 
 ```powershell
-uv sync
+uv sync --python 3.12.16
 ```
 
 ### Re-run the experiment
 
-Place the Kaggle training file at
-`data/raw/store-item-demand-train.csv`. Confirm the SHA-256 in PowerShell:
+The training dataset and canonical model artifacts are included. Verify the
+dataset SHA-256 in PowerShell:
 
 ```powershell
 (Get-FileHash data/raw/store-item-demand-train.csv -Algorithm SHA256).Hash.ToLower()
 ```
 
 It must match the value above. The notebook verifies this before reading the
-CSV. To inspect or deliberately rerun the analysis:
+CSV. To inspect the historical experiment:
 
 ```powershell
 uv run jupyter lab notebooks/demand_analysis.ipynb
 ```
 
-Running the notebook trains models and writes run outputs; it is not required
-to use an already available model artifact.
+Executing the notebook trains models and writes run outputs; it is not
+required to use the included model artifact.
 
 ### Run the API and dashboard
 
-Serving requires `final_pipeline.joblib`, `feature_names.joblib`, and
-`model_metadata.json` in the same model artifact directory. The Stage 6
-artifacts are currently at
-`models/stage6/20261129T122534Z/`. A clean clone may not include these local
-run artifacts; provide them separately before starting either application.
+Serving uses `final_pipeline.joblib`, `feature_names.joblib`, and
+`model_metadata.json` from the included canonical Stage 6 directory:
+`models/stage6/20261129T122534Z/`. This is the default; `MODEL_ARTIFACT_DIR`
+is optional and any custom directory must contain a hash-verified LightGBM
+bundle.
 
 In one PowerShell terminal:
 
 ```powershell
-$env:MODEL_ARTIFACT_DIR = "models/stage6/20261129T122534Z"
 uv run uvicorn app.api:app --host 127.0.0.1 --port 8000
 ```
 
 In a second terminal:
 
 ```powershell
-$env:MODEL_ARTIFACT_DIR = "models/stage6/20261129T122534Z"
 $env:API_URL = "http://127.0.0.1:8000"
 uv run streamlit run app/streamlit_app.py --server.port 8501
 ```
@@ -169,8 +180,8 @@ Open the dashboard at <http://localhost:8501>. The API provides:
 
 | Route | Purpose |
 |---|---|
-| `GET /health` | Process/model health information |
-| `GET /ready` | Readiness; returns success only when the model loads |
+| `GET /health` | Process liveness and model status |
+| `GET /ready` | Forecast readiness; requires a verified model |
 | `GET /metrics` | Basic in-process request counters |
 | `POST /predict` | One `{date, store, item}` forecast |
 | `POST /predict/batch` | CSV upload with `date,store,item` columns |
@@ -181,55 +192,65 @@ Interactive request schemas are available at <http://localhost:8000/docs>.
 
 ### Docker Compose
 
-The Compose configuration builds the API and dashboard images locally, mounts
-the local `models/` directory, and defaults both services to the Stage 6
-artifact directory above. With those model files present:
+The Compose configuration builds both images from the included code, data,
+and model artifacts. The API and dashboard default to the Stage 6 artifact
+directory above:
 
 ```powershell
 docker compose up --build
 ```
 
 The API is at <http://localhost:8000>, the dashboard at
-<http://localhost:8501>, and the API container's health check uses `/ready`.
+<http://localhost:8501>. Compose uses `/health` as a process-liveness
+dependency, so the dashboard still starts if model files are missing or fail
+verification; forecast endpoints report not-ready while saved model insights
+remain available. `/ready` remains the forecast-readiness check.
 Stop the services with `docker compose down`.
 
-The Stage 7 local validation built both images and exercised the Compose
-services with the Stage 6 LightGBM model. This is not a claim that a public
-service or published container image is currently available. The Render
-manifest exists but does not provision the current run artifacts, and a public
-Render deployment has not been validated. The GitHub container workflow is
-configured to fetch a `models-v1` release; availability of a compatible
-published model release or image is not asserted here.
+The Docker build and Compose configuration include the verified model and
+training data. The manual GitHub container workflow checks out Git LFS objects,
+builds and smoke-tests the included model, and publishes only when its explicit
+input is enabled. No public container image or live service is asserted here.
+The Render manifest does not provision the current run artifacts, and a public
+Render deployment has not been validated.
 
 ## Supporting assets and historical integrations
 
 The legacy Power BI report is an historical XGBoost-era artifact, not
 connected to the Stage 6 LightGBM pipeline. Its report definition and
-data-bearing snapshots are excluded from the sanitized portfolio copy because
-the source paths are machine-specific and redistribution rights have not been
-established.
+data-bearing snapshots are included as supporting project material. Power BI
+refresh may require updating machine-specific paths documented in
+[`dashboard/README.md`](dashboard/README.md).
+
+The historical `reports/model_comparison.csv`, `docs/model_metrics.png`,
+`docs/dashboard.gif`, and `docs/demand_ui.gif` depict the earlier XGBoost-era
+project. They are retained for historical context and are **not** Stage 6
+LightGBM results or screenshots of the redesigned Streamlit application. Use only
+`reports/stage6/20261129T122534Z/` for the current model comparison and
+evaluation.
 
 The AWS Lambda exporter in [`aws/`](aws/) describes an earlier XGBoost model.
 It rejects non-XGBoost models and does not support the Stage 6 champion. The
-historical deployment evidence is retained only in the original working tree
-pending review of its resource identifiers; details about the legacy code are
-in the [AWS notes](aws/README.md).
+historical deployment evidence containing account/resource identifiers is not
+included; the recorded AWS resources were torn down. Details and limitations
+are in the [AWS
+notes](aws/README.md).
 
-The root-level `models/model_metadata.json` is also a legacy XGBoost record.
-The Stage 6 LightGBM metadata is run-scoped under `models/stage6/`. The
-optional/manual model-quality script reads the legacy root metadata and is not
-a quality gate for the current champion.
+The root-level `models/model_metadata.json` is a legacy XGBoost record and is
+not used for serving or the optional/manual model-quality gate. Both use the
+canonical Stage 6 LightGBM metadata.
 
 ## Repository map
 
 ```text
 app/                         FastAPI API and Streamlit application
 aws/                         Historical XGBoost Lambda export/deployment
-Historical Power BI assets   Omitted from the sanitized portfolio copy
-data/raw/                     Local-only training data (gitignored)
+dashboard/                   Historical Power BI project, workbook and data
+data/raw/                     SHA-256-verified training dataset (Git LFS)
 docs/methodology.md          Experiment protocol and limitations
-figures/stage6/<run-id>/     Local figures; excluded from sanitized copy
-models/stage6/<run-id>/      Run-specific model artifacts
+figures/stage6/<run-id>/     Stage 6 evaluation figures
+mlruns/stage6/<run-id>/      Recorded experiment runs and logged artifacts
+models/stage6/<run-id>/      Hash-verified model artifacts (Git LFS)
 notebooks/demand_analysis.ipynb
 pipeline_lib.py              Shared features, metrics, splits, provenance
 reports/stage6/<run-id>/     Run-specific reports and execution records
@@ -237,13 +258,15 @@ reports/executive_summary.md Project summary
 tests/                       Pytest suite
 ```
 
-CI runs Ruff and the test suite. The dependency audit is advisory. Container
-publishing is defined in a separate workflow and depends on a compatible,
-authorized model artifact release.
+CI fetches Git LFS objects, runs Ruff and the test suite including a real
+Stage 6 model-serving smoke test, and performs an advisory dependency audit.
+Container publishing is manual and gated by an image build and forecast smoke
+test; no separate model release is required.
 
 ## License
 
 The [MIT License](LICENSE) retains the original copyright notice and separately
 identifies Raj Namdev's contributions to this portfolio version. It does not
-transfer rights in inherited material or cover Kaggle data. See the data and
-attribution notes above before redistributing any artifacts.
+transfer rights in inherited material or cover Kaggle data. The project owner
+reports having obtained the additional permissions for the included
+distribution; third-party dataset terms still apply.

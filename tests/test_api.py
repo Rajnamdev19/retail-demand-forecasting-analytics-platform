@@ -39,6 +39,10 @@ def test_health_check():
 
 def test_readiness_check_requires_loaded_model(monkeypatch):
     monkeypatch.setattr("app.api.load_model", lambda: (None, None))
+    health = client.get("/health")
+    assert health.status_code == 200
+    assert health.json()["status"] == "degraded (model not loaded)"
+
     response = client.get("/ready")
     assert response.status_code == 503
 

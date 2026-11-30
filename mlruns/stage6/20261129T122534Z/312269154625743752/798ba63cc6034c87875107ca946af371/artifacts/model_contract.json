@@ -1,0 +1,34 @@
+{
+  "signature": {
+    "inputs": "[{\"type\": \"string\", \"name\": \"date\", \"required\": true}, {\"type\": \"long\", \"name\": \"store\", \"required\": true}, {\"type\": \"long\", \"name\": \"item\", \"required\": true}]",
+    "outputs": "[{\"type\": \"tensor\", \"tensor-spec\": {\"dtype\": \"float64\", \"shape\": [-1]}}]",
+    "params": null
+  },
+  "input_example": [
+    {
+      "date": "2013-01-01",
+      "store": 1,
+      "item": 1
+    },
+    {
+      "date": "2013-01-01",
+      "store": 7,
+      "item": 12
+    },
+    {
+      "date": "2013-01-01",
+      "store": 7,
+      "item": 46
+    },
+    {
+      "date": "2013-01-01",
+      "store": 8,
+      "item": 12
+    },
+    {
+      "date": "2013-01-01",
+      "store": 9,
+      "item": 12
+    }
+  ]
+}

@@ -10,7 +10,7 @@ services:
     healthCheckPath: /health
     envVars:
       - key: PYTHON_VERSION
-        value: 3.11.0
+        value: 3.12.16
 
   # 2. Streamlit Dashboard
   - type: web
@@ -22,6 +22,6 @@ services:
     startCommand: uv run --frozen streamlit run app/streamlit_app.py --server.port $PORT --server.address 0.0.0.0
     envVars:
       - key: PYTHON_VERSION
-        value: 3.11.0
+        value: 3.12.16
       - key: API_URL
         value: https://demand-forecasting-api.onrender.com

@@ -1,0 +1,15 @@
+artifact_uri: file:///D:/Projects/Portfolio/Retail-Demand-Forecasting/mlruns/stage6/20261129T122534Z/312269154625743752/755d639bf52a4b6baf57b4ed42a479e5/artifacts
+end_time: 1795960565543
+entry_point_name: ''
+experiment_id: '312269154625743752'
+lifecycle_stage: active
+run_id: 755d639bf52a4b6baf57b4ed42a479e5
+run_name: HistGradientBoosting
+run_uuid: 755d639bf52a4b6baf57b4ed42a479e5
+source_name: ''
+source_type: 4
+source_version: ''
+start_time: 1795960565331
+status: 3
+tags: []
+user_id: rajna

@@ -8,9 +8,9 @@ LightGBM serving implementation.
 
 The AWS material documents a prior XGBoost deployment, executed on
 2026-07-27 and subsequently torn down. It is not a currently running service.
-The detailed deployment log and screenshots remain only in the original
-working tree and are omitted from the sanitized portfolio copy pending review
-of account and resource identifiers.
+The deployment code and technical notes are retained, but the raw deployment
+log and screenshots are not included because they expose cloud account and
+resource identifiers. They do not describe an available AWS endpoint.
 
 Stage 6 selected **LightGBM**, while
 [`export_for_lambda.py`](export_for_lambda.py) validates that the metadata
@@ -41,7 +41,9 @@ guarantee.
 
 ## License and data
 
-The project code is covered by the repository's MIT license. Kaggle
-competition data is separate, is not included in this deployment folder, and
-remains subject to the [competition rules](https://www.kaggle.com/c/demand-forecasting-kernels-only/rules)
-and [Kaggle Terms of Use](https://www.kaggle.com/terms).
+The project code is covered by the repository's MIT license. The project owner
+has confirmed the necessary permissions to distribute the associated materials.
+Kaggle competition data remains subject to the [competition
+rules](https://www.kaggle.com/c/demand-forecasting-kernels-only/rules) and
+[Kaggle Terms of Use](https://www.kaggle.com/terms); the MIT license does not
+apply to that data.

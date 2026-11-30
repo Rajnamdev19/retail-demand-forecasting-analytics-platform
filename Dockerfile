@@ -1,5 +1,5 @@
 # Multi-stage: the build toolchain never reaches the published image.
-FROM python:3.11-slim AS builder
+FROM python:3.12-slim AS builder
 
 # uv resolves and installs from uv.lock, so the image gets the exact same
 # transitive tree that CI tested - not whatever pip happened to resolve today.
@@ -19,7 +19,7 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 
 
-FROM python:3.11-slim AS runtime
+FROM python:3.12-slim AS runtime
 
 # libgomp1 is the OpenMP runtime the gradient-boosting wheels link against;
 # curl backs the HEALTHCHECK below.
@@ -39,10 +39,14 @@ WORKDIR /app
 
 COPY --chown=app:app pipeline_lib.py ./
 COPY --chown=app:app app ./app
+COPY --chown=app:app .streamlit ./.streamlit
 
-# Model binaries are fetched from the GitHub release before the build; they are
-# not in git. See .github/workflows/docker-publish.yml.
 COPY --chown=app:app models ./models
+COPY --chown=app:app data/raw/store-item-demand-train.csv ./data/raw/store-item-demand-train.csv
+COPY --chown=app:app \
+  reports/stage6/20261129T122534Z/champion_test_metrics.json \
+  reports/stage6/20261129T122534Z/model_comparison.csv \
+  ./reports/stage6/20261129T122534Z/
 
 # Never run a network service as root.
 USER app
@@ -50,7 +54,7 @@ USER app
 EXPOSE 8000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=25s --retries=3 \
-  CMD curl -fsS http://localhost:8000/ready || exit 1
+  CMD curl -fsS http://localhost:8000/health || exit 1
 
 CMD ["uvicorn", "app.api:app", "--host", "0.0.0.0", "--port", "8000"]
 

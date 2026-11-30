@@ -13,14 +13,20 @@ import json
 import sys
 from pathlib import Path
 
-METADATA = Path(__file__).resolve().parent.parent / "models" / "model_metadata.json"
+METADATA = (
+    Path(__file__).resolve().parent.parent
+    / "models"
+    / "stage6"
+    / "20261129T122534Z"
+    / "model_metadata.json"
+)
 
 # SMAPE is an error metric: lower is better, so its bound is a ceiling.
 # (metric, comparison, bound, why this number)
 CHECKS = [
-    ("test_smape", "max", 13.0, "published 12.33; the public leaderboard band is ~12.5-14"),
-    ("val_smape", "max", 11.5, "published 10.95"),
-    ("test_r2", "min", 0.90, "published 0.928"),
+    ("test_smape", "max", 13.0, "Stage 6 result: 12.2348"),
+    ("val_smape", "max", 11.5, "Stage 6 result: 10.8656"),
+    ("test_r2", "min", 0.90, "Stage 6 result: 0.9300"),
     ("test_bias_pct", "min", -10.0, "systematic under-forecasting starves inventory"),
     ("test_bias_pct", "max", 10.0, "systematic over-forecasting ties up capital"),
 ]

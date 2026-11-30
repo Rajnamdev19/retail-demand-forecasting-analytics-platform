@@ -1,0 +1,4 @@
+model,cv_smape,val_smape,val_mae,val_rmse,val_r2,val_bias_pct,fit_minutes
+LightGBM,12.296,10.8656,6.4529,8.3868,0.9401,-1.5213,14.9
+HistGradientBoosting,12.2775,10.8719,6.4543,8.3891,0.9401,-1.4757,26.0
+XGBoost,12.2729,10.8771,6.4634,8.4044,0.9399,-1.4688,28.9

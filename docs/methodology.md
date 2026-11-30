@@ -9,7 +9,7 @@ The source of truth for executable configuration remains
 
 ## Data and forecast objective
 
-The local Kaggle competition training file contains 913,000 daily observations
+The included Kaggle competition training file contains 913,000 daily observations
 from 2013-01-01 through 2017-12-31: 10 stores × 50 items, or 500 store-item
 series, with 500 records on every date. The task is to forecast all series
 across a 92-calendar-day horizon.
@@ -21,7 +21,9 @@ configured GitHub raw URL is fallback/provenance metadata; it is not used by
 the Stage 6 training workflow. Dataset acquisition was from the Kaggle
 competition data page. Kaggle's [competition rules](https://www.kaggle.com/c/demand-forecasting-kernels-only/rules)
 and [Terms of Use](https://www.kaggle.com/terms) govern use of the data. The
-repository's MIT license does not apply to it.
+repository's MIT license does not apply to it. The project owner has confirmed
+that the necessary permissions have been obtained to distribute the dataset,
+trained models, source code, and associated project materials.
 
 ## Chronological partitions
 
@@ -135,9 +137,9 @@ R² 0.9300, and bias −1.1948%. The run's comparison and detailed evaluation
 files are in [`../reports/stage6/20261129T122534Z/`](../reports/stage6/20261129T122534Z/);
 the model, feature-name artifact, and metadata are in
 [`../models/stage6/20261129T122534Z/`](../models/stage6/20261129T122534Z/).
-The sanitized portfolio copy retains metadata and aggregate JSON results, but
-excludes row-level evaluation files and fitted model binaries. Provision model
-artifacts separately, subject to their distribution rights, before serving.
+These artifacts are included in the repository. The API and dashboard verify
+the recorded SHA-256 values for the pipeline and feature-name files before
+deserialization.
 
 **Important limitation:** the October–December 2017 test period was used in
 historical evaluations before this approved Stage 6 run. The Stage 6 selection
@@ -147,7 +149,7 @@ prior work.
 
 ## Tracking and explainability
 
-The historical Stage 6 MLflow records use the experiment name
+The preserved Stage 6 MLflow records use the experiment name
 `store-demand-forecasting`; that execution identity is preserved. The current
 notebook uses the portfolio project slug for future runs. MLflow records one
 run for the selected configuration of each model family,
@@ -157,8 +159,9 @@ logged to the champion run. The final provenance includes artifact hashes when
 available.
 
 The Stage 6 global importance figure is the LightGBM model's native feature
-importance. It is not a SHAP summary. The Streamlit application computes a
-local TreeExplainer SHAP waterfall for an individual prediction.
+importance. It is not a SHAP summary. The Streamlit application displays
+native LightGBM gain importance only when the verified champion is loaded; it
+does not calculate or display SHAP values.
 
 The root-level `models/model_metadata.json` is a legacy XGBoost record. The
 current champion metadata is the run-scoped file under `models/stage6/`; the
@@ -167,7 +170,8 @@ Stage 6 champion.
 
 ## Power BI and AWS artifacts
 
-The Power BI report and AWS Lambda deployment assets predate Stage 6 and
-represent an earlier XGBoost workflow. The Power BI CSVs are a static 90-day
-snapshot; the AWS exporter explicitly accepts XGBoost only. Neither artifact
-set is evidence of the Stage 6 LightGBM result or a current live deployment.
+The included Power BI report and AWS Lambda deployment assets predate Stage 6
+and represent an earlier XGBoost workflow. The Power BI CSVs are static
+snapshots; refreshing the report may require adjusting source-machine paths.
+The AWS exporter explicitly accepts XGBoost only. Neither artifact set is
+evidence of the Stage 6 LightGBM result or a current live deployment.

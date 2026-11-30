@@ -11,7 +11,6 @@
   "val_end_date": "2017-09-30",
   "trained_at_utc": "2026-11-29T13:56:22.442138+00:00",
   "n_training_rows": 867000,
-  "portfolio_distribution_note": "Model binaries are not included in this sanitized portfolio copy and must be separately provisioned from an authorized source. The artifact status and hashes below record the original experiment availability and provenance.",
   "provenance": {
     "dataset": {
       "acquisition_source": "Kaggle Store Item Demand Forecasting Challenge competition data page",

@@ -10,11 +10,13 @@ Challenge](https://www.kaggle.com/c/demand-forecasting-kernels-only) dataset.
 The local source file contains 913,000 daily rows from 2013-01-01 through
 2017-12-31, with a complete 500-record panel for every date.
 
-The dataset was acquired from the Kaggle competition page and is not included
-in the repository. The Stage 6 workflow requires a local file whose SHA-256
-matches the recorded value and does not download the configured fallback URL.
-The dataset is subject to Kaggle's competition rules and terms; the repository
-MIT license applies to original project code, not to the dataset.
+The dataset was acquired from the Kaggle competition page and is included at
+`data/raw/store-item-demand-train.csv`. Its SHA-256 is checked by the workflow;
+the configured fallback URL is not downloaded. The project owner has
+confirmed that the necessary permissions have been obtained to distribute
+the dataset, trained models, source code, and associated project materials.
+The dataset remains subject to Kaggle's competition rules and terms; the
+repository MIT license applies to original project code, not the dataset.
 
 ## Modeling and result
 
@@ -44,15 +46,17 @@ the recorded metrics are:
 | Bias | −1.1948% |
 
 The comparisons and final metrics are available in
-[`stage6/20261129T122534Z/`](stage6/20261129T122534Z/).
+[`stage6/20261129T122534Z/`](stage6/20261129T122534Z/). The verified model
+bundle is included at `models/stage6/20261129T122534Z/`; the API and dashboard
+check the pipeline and feature-name hashes against its metadata before loading.
 
 ## Interpretation and limitations
 
 The notebook's exploratory analysis examines calendar seasonality and demand
 differences across stores and items. The model uses those patterns through
 calendar features and historical aggregates; the Stage 6 global feature chart
-is native LightGBM importance. Streamlit can calculate an individual
-prediction's SHAP waterfall explanation.
+is native LightGBM importance. The Streamlit application does not calculate
+or display SHAP explanations.
 
 The October–December 2017 test period had already been used in historical
 evaluations before the approved Stage 6 run. Stage 6 does not use test metrics

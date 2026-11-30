@@ -1,0 +1,15 @@
+artifact_uri: file:///D:/Projects/Portfolio/Retail-Demand-Forecasting/mlruns/stage6/20261129T122534Z/312269154625743752/798ba63cc6034c87875107ca946af371/artifacts
+end_time: 1795960582440
+entry_point_name: ''
+experiment_id: '312269154625743752'
+lifecycle_stage: active
+run_id: 798ba63cc6034c87875107ca946af371
+run_name: LightGBM
+run_uuid: 798ba63cc6034c87875107ca946af371
+source_name: ''
+source_type: 4
+source_version: ''
+start_time: 1795960565550
+status: 3
+tags: []
+user_id: rajna

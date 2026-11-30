@@ -19,7 +19,6 @@ permissions:
 env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository_owner }}/retail-demand-forecasting
-  MODEL_RELEASE_TAG: models-v1
 
 jobs:
   build-verify:
@@ -27,15 +26,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Fetch model artifacts from the release
-        # The image has to be self-contained, but the binaries are not in git.
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p models
-          gh release download "$MODEL_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --dir models --clobber
-          ls -lh models
+        with:
+          lfs: true
 
       - uses: docker/setup-buildx-action@v3
 
@@ -55,7 +47,7 @@ jobs:
         run: |
           docker run -d --name candidate -p 8000:8000 smoke-test:candidate
           for i in $(seq 1 45); do
-            if curl -fsS http://localhost:8000/health > /dev/null 2>&1; then
+            if curl -fsS http://localhost:8000/ready > /dev/null 2>&1; then
               echo "healthy after ${i}s"; break
             fi
             if [ "$i" = "45" ]; then
@@ -67,6 +59,9 @@ jobs:
           echo "--- /health ---"
           curl -fsS http://localhost:8000/health | tee health.json
           grep -q '"status"' health.json
+          echo "--- /ready ---"
+          curl -fsS http://localhost:8000/ready | tee ready.json
+          grep -q '"status":"ready"' ready.json
 
           echo "--- /predict ---"
           curl -fsS -X POST http://localhost:8000/predict \
@@ -104,14 +99,8 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v4
-
-      - name: Fetch model artifacts from the release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p models
-          gh release download "$MODEL_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --dir models --clobber
-          ls -lh models
+        with:
+          lfs: true
 
       - uses: docker/setup-buildx-action@v3
 

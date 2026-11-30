@@ -13,6 +13,7 @@ EDA, model search, and deployment export happen in the notebook.
 
 import hashlib
 import importlib.metadata
+import json
 import os
 import platform
 import subprocess
@@ -36,8 +37,12 @@ DATA_DIR = PROJECT_ROOT / "data"
 RAW_DATA_DIR = DATA_DIR / "raw"
 PROCESSED_DATA_DIR = DATA_DIR / "processed"
 MODELS_DIR = PROJECT_ROOT / "models"
+ACTIVE_STAGE6_RUN_ID = "20261129T122534Z"
+ACTIVE_STAGE6_MODEL_DIR = MODELS_DIR / "stage6" / ACTIVE_STAGE6_RUN_ID
+_configured_model_dir = os.getenv("MODEL_ARTIFACT_DIR")
+_default_model_dir = ACTIVE_STAGE6_MODEL_DIR
 MODEL_ARTIFACT_DIR = Path(
-    os.getenv("MODEL_ARTIFACT_DIR", str(MODELS_DIR))
+    _configured_model_dir if _configured_model_dir is not None else _default_model_dir
 ).expanduser()
 if not MODEL_ARTIFACT_DIR.is_absolute():
     MODEL_ARTIFACT_DIR = PROJECT_ROOT / MODEL_ARTIFACT_DIR
@@ -145,6 +150,45 @@ def verify_training_dataset(
             f"expected {expected_sha256}, got {actual_sha256}"
         )
     return actual_sha256
+
+
+def verify_model_artifacts(
+    pipeline_path=None,
+    feature_names_path=None,
+    metadata_path=None,
+):
+    """Verify the canonical LightGBM bundle against its recorded SHA-256 hashes."""
+    pipeline_file = Path(pipeline_path) if pipeline_path is not None else FINAL_PIPELINE_PATH
+    feature_file = (
+        Path(feature_names_path) if feature_names_path is not None else FEATURE_NAMES_PATH
+    )
+    metadata_file = Path(metadata_path) if metadata_path is not None else MODEL_METADATA_PATH
+    required_files = (pipeline_file, feature_file, metadata_file)
+    missing = [str(path) for path in required_files if not path.is_file()]
+    if missing:
+        raise FileNotFoundError(f"Required Stage 6 model artifacts are missing: {', '.join(missing)}")
+
+    try:
+        metadata = json.loads(metadata_file.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ValueError(f"Could not read model metadata at {metadata_file}: {exc}") from exc
+    if not isinstance(metadata, dict) or metadata.get("best_model") != "LightGBM":
+        raise ValueError("The configured model metadata does not identify the Stage 6 LightGBM champion.")
+
+    artifacts = metadata.get("provenance", {}).get("model_artifacts", {})
+    expected_hashes = {
+        pipeline_file: artifacts.get("pipeline", {}).get("sha256"),
+        feature_file: artifacts.get("feature_names", {}).get("sha256"),
+    }
+    for path, expected_hash in expected_hashes.items():
+        if not isinstance(expected_hash, str) or len(expected_hash) != 64:
+            raise ValueError(f"Model metadata has no valid SHA-256 for {path.name}.")
+        actual_hash = sha256_file(path)
+        if actual_hash != expected_hash.lower():
+            raise ValueError(
+                f"SHA-256 mismatch for {path}: expected {expected_hash}, got {actual_hash}."
+            )
+    return metadata
 
 
 def _display_path(path, root):

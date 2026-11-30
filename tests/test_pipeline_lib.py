@@ -23,6 +23,7 @@ from pipeline_lib import (
     evaluate_forecast,
     seasonal_naive_forecast,
     smape,
+    verify_model_artifacts,
     verify_training_dataset,
 )
 
@@ -52,6 +53,74 @@ class TestTrainingDatasetVerification:
 
         with pytest.raises(ValueError, match="Training dataset SHA-256 mismatch"):
             verify_training_dataset(dataset)
+
+
+class TestModelArtifactVerification:
+    def test_requires_all_stage6_artifacts(self, tmp_path):
+        with pytest.raises(FileNotFoundError, match="Required Stage 6 model artifacts"):
+            verify_model_artifacts(
+                tmp_path / "pipeline.joblib",
+                tmp_path / "features.joblib",
+                tmp_path / "metadata.json",
+            )
+
+    def test_rejects_artifact_hash_mismatch(self, tmp_path):
+        import hashlib
+        import json
+
+        pipeline = tmp_path / "pipeline.joblib"
+        features = tmp_path / "features.joblib"
+        metadata = tmp_path / "metadata.json"
+        pipeline.write_bytes(b"pipeline")
+        features.write_bytes(b"features")
+        metadata.write_text(
+            json.dumps(
+                {
+                    "best_model": "LightGBM",
+                    "provenance": {
+                        "model_artifacts": {
+                            "pipeline": {"sha256": hashlib.sha256(b"wrong").hexdigest()},
+                            "feature_names": {
+                                "sha256": hashlib.sha256(b"features").hexdigest()
+                            },
+                        }
+                    },
+                }
+            ),
+            encoding="utf-8",
+        )
+
+        with pytest.raises(ValueError, match="SHA-256 mismatch"):
+            verify_model_artifacts(pipeline, features, metadata)
+
+    def test_rejects_legacy_model_family_metadata(self, tmp_path):
+        import hashlib
+        import json
+
+        pipeline = tmp_path / "pipeline.joblib"
+        features = tmp_path / "features.joblib"
+        metadata = tmp_path / "metadata.json"
+        pipeline.write_bytes(b"pipeline")
+        features.write_bytes(b"features")
+        metadata.write_text(
+            json.dumps(
+                {
+                    "best_model": "XGBoost",
+                    "provenance": {
+                        "model_artifacts": {
+                            "pipeline": {"sha256": hashlib.sha256(b"pipeline").hexdigest()},
+                            "feature_names": {
+                                "sha256": hashlib.sha256(b"features").hexdigest()
+                            },
+                        }
+                    },
+                }
+            ),
+            encoding="utf-8",
+        )
+
+        with pytest.raises(ValueError, match="does not identify the Stage 6 LightGBM champion"):
+            verify_model_artifacts(pipeline, features, metadata)
 
 
 class TestCalendarFeatures:

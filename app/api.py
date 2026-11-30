@@ -10,7 +10,6 @@ Provides:
 
 import datetime
 import io
-import json
 import logging
 import os
 import time
@@ -29,7 +28,12 @@ from app.schemas import (
     ForecastResponse,
     HealthResponse,
 )
-from pipeline_lib import FEATURE_NAMES_PATH, FINAL_PIPELINE_PATH, MODEL_METADATA_PATH
+from pipeline_lib import (
+    FEATURE_NAMES_PATH,
+    FINAL_PIPELINE_PATH,
+    MODEL_METADATA_PATH,
+    verify_model_artifacts,
+)
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -101,56 +105,62 @@ metrics = {
 }
 
 # Lazy loading of model to avoid startup crashes if model isn't built yet.
-# The loaded pipeline is keyed by the model file's mtime, so retraining
-# (or artifacts appearing after API startup) is picked up automatically —
-# no stale globals, no restart required.
+# The loaded bundle is keyed by the artifact file signatures, so replacing
+# verified artifacts after API startup invalidates the cache automatically.
 MODEL_PIPELINE = None
 FEATURE_NAMES = None
 MODEL_METADATA = {}
-_LOADED_MODEL_MTIME = None
+_LOADED_MODEL_SIGNATURE = None
+
+
+def _model_artifact_signature():
+    paths = (FINAL_PIPELINE_PATH, FEATURE_NAMES_PATH, MODEL_METADATA_PATH)
+    return tuple(
+        (path.stat().st_mtime_ns, path.stat().st_size) if path.is_file() else None
+        for path in paths
+    )
 
 
 def load_model():
     """Load the trained pipeline, feature names, and metadata."""
-    global MODEL_PIPELINE, FEATURE_NAMES, MODEL_METADATA, _LOADED_MODEL_MTIME
+    global MODEL_PIPELINE, FEATURE_NAMES, MODEL_METADATA, _LOADED_MODEL_SIGNATURE
 
     try:
-        if not FINAL_PIPELINE_PATH.exists():
-            logger.warning(f"Model file not found at {FINAL_PIPELINE_PATH}. Run training first.")
-            MODEL_PIPELINE = None
-            _LOADED_MODEL_MTIME = None
-            return None, None
-
-        mtime = FINAL_PIPELINE_PATH.stat().st_mtime
-        if MODEL_PIPELINE is not None and mtime == _LOADED_MODEL_MTIME:
+        signature = _model_artifact_signature()
+        if MODEL_PIPELINE is not None and signature == _LOADED_MODEL_SIGNATURE:
             return MODEL_PIPELINE, FEATURE_NAMES
 
-        MODEL_PIPELINE = joblib.load(FINAL_PIPELINE_PATH)
-        _LOADED_MODEL_MTIME = mtime
+        metadata = verify_model_artifacts()
+        feature_names = joblib.load(FEATURE_NAMES_PATH)
+        if not isinstance(feature_names, (list, tuple, np.ndarray)):
+            raise ValueError("The Stage 6 feature-name artifact must contain a sequence.")
+        pipeline = joblib.load(FINAL_PIPELINE_PATH)
+        regressor = getattr(pipeline, "named_steps", {}).get("regressor")
+        if (
+            regressor is None
+            or not type(regressor).__module__.startswith("lightgbm")
+            or not hasattr(regressor, "booster_")
+        ):
+            raise ValueError("The verified Stage 6 artifact is not a fitted LightGBM pipeline.")
 
-        if FEATURE_NAMES_PATH.exists():
-            FEATURE_NAMES = joblib.load(FEATURE_NAMES_PATH)
-        else:
-            logger.warning("Feature names file not found. Assuming raw input matches training.")
-
-        MODEL_METADATA = {}
-        if MODEL_METADATA_PATH.exists():
-            try:
-                MODEL_METADATA = json.loads(MODEL_METADATA_PATH.read_text(encoding="utf-8"))
-                logger.info(
-                    f"Loaded metadata: model={MODEL_METADATA.get('best_model')}, "
-                    f"test SMAPE={MODEL_METADATA.get('test_smape')}"
-                )
-            except (ValueError, json.JSONDecodeError) as e:
-                logger.warning(f"Could not parse model metadata: {e}.")
-
-        logger.info(f"Successfully loaded model from {FINAL_PIPELINE_PATH}")
+        MODEL_PIPELINE = pipeline
+        FEATURE_NAMES = feature_names
+        MODEL_METADATA = metadata
+        _LOADED_MODEL_SIGNATURE = signature
+        logger.info(
+            "Loaded verified model: model=%s, test SMAPE=%s",
+            metadata.get("best_model"),
+            metadata.get("test_smape"),
+        )
+        logger.info("Successfully loaded model from %s", FINAL_PIPELINE_PATH)
         return MODEL_PIPELINE, FEATURE_NAMES
 
-    except Exception as e:
-        logger.error(f"Failed to load model: {e}")
+    except (OSError, ValueError, TypeError, AttributeError, EOFError) as e:
+        logger.error("Failed to load verified Stage 6 model: %s", e)
         MODEL_PIPELINE = None
-        _LOADED_MODEL_MTIME = None
+        FEATURE_NAMES = None
+        MODEL_METADATA = {}
+        _LOADED_MODEL_SIGNATURE = None
         return None, None
 
 
